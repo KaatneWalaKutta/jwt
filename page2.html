@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT Security Mastery — Core Concepts A</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2236;--surface:#1e293b;--border:#2d3a52;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--accent:#00e5a0;--accent2:#00c9ff;--red:#ff4d6a;--orange:#ff9f43;--yellow:#ffd93d;--purple:#a78bfa;--mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;min-height:100vh;overflow-x:hidden}
+.progress-wrap{position:fixed;top:0;left:0;width:100%;height:3px;background:var(--bg2);z-index:1000}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:25%;transition:width .3s}
+.topnav{position:fixed;top:3px;left:0;width:100%;background:rgba(10,14,23,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:999;display:flex;align-items:center;justify-content:space-between;padding:.6rem 1.5rem;font-family:var(--mono);font-size:.82rem}
+.topnav a{color:var(--accent);text-decoration:none;transition:color .2s}.topnav a:hover{color:var(--accent2)}
+.topnav .page-ind{color:var(--text2)}
+.hamburger{background:none;border:none;color:var(--text);font-size:1.2rem;cursor:pointer;padding:4px 8px}
+.sidebar{position:fixed;top:52px;left:0;width:230px;height:calc(100vh - 52px);background:var(--bg2);border-right:1px solid var(--border);padding:1.2rem .8rem;overflow-y:auto;z-index:998;transform:translateX(-100%);transition:transform .3s}
+.sidebar.open{transform:translateX(0)}
+.sidebar a{display:block;color:var(--text2);text-decoration:none;font-size:.78rem;padding:.45rem .6rem;border-radius:6px;margin-bottom:2px;transition:all .2s;font-family:var(--mono)}
+.sidebar a:hover,.sidebar a.active{background:var(--bg3);color:var(--accent)}
+.sidebar a.active{border-left:2px solid var(--accent)}
+.main{margin-top:52px;padding:2.5rem 2rem;max-width:960px;margin-left:auto;margin-right:auto}
+@media(min-width:1100px){.sidebar{transform:translateX(0)}.main{margin-left:230px;max-width:820px}}
+
+.section-title{font-size:1.3rem;font-weight:700;margin:2.5rem 0 1rem;color:var(--text);position:relative;padding-left:1rem}
+.section-title::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:2px}
+.page-header{font-size:1.8rem;font-weight:700;margin-bottom:.4rem;color:var(--text)}
+.page-sub{color:var(--text2);font-size:.92rem;margin-bottom:2rem}
+
+/* Token dissector */
+.token-dissector{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0;overflow-x:auto}
+.token-raw{font-family:var(--mono);font-size:.78rem;word-break:break-all;line-height:1.8;padding:.8rem;background:var(--bg);border-radius:8px;margin-bottom:1rem}
+.token-raw .t-header{color:var(--red);cursor:pointer;border-bottom:2px dashed var(--red);transition:background .2s}
+.token-raw .t-payload{color:var(--accent);cursor:pointer;border-bottom:2px dashed var(--accent);transition:background .2s}
+.token-raw .t-sig{color:var(--purple);cursor:pointer;border-bottom:2px dashed var(--purple);transition:background .2s}
+.token-raw .t-dot{color:var(--text3)}
+.token-raw span:hover{background:rgba(255,255,255,.08);border-radius:3px}
+
+.decoded-panels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem}
+@media(max-width:700px){.decoded-panels{grid-template-columns:1fr}}
+.decoded-panel{background:var(--bg);border-radius:8px;padding:1rem;border-top:3px solid var(--border);transition:border-color .3s,transform .2s}
+.decoded-panel.active{transform:translateY(-2px)}
+.decoded-panel.header-active{border-top-color:var(--red)}
+.decoded-panel.payload-active{border-top-color:var(--accent)}
+.decoded-panel.sig-active{border-top-color:var(--purple)}
+.decoded-panel h4{font-size:.78rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:.5rem;font-family:var(--mono)}
+.decoded-panel pre{font-family:var(--mono);font-size:.72rem;color:var(--text2);white-space:pre-wrap;line-height:1.6}
+.decoded-panel pre .key{color:var(--accent2)}.decoded-panel pre .str{color:var(--yellow)}.decoded-panel pre .num{color:var(--orange)}
+
+/* Misconception card */
+.misconception{background:linear-gradient(135deg,rgba(255,77,106,.08),rgba(255,77,106,.02));border:1px solid rgba(255,77,106,.3);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.misconception h3{color:var(--red);font-size:.9rem;margin-bottom:.8rem;font-family:var(--mono)}
+.misconception .wrong{color:var(--red);font-size:.85rem;margin-bottom:.4rem}
+.misconception .right{color:var(--accent);font-size:.85rem;margin-bottom:.4rem}
+.misconception .explain{color:var(--text2);font-size:.82rem;margin-top:.5rem}
+
+/* Algorithm comparison */
+.algo-compare{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1.5rem 0}
+@media(max-width:600px){.algo-compare{grid-template-columns:1fr}}
+.algo-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.4rem;position:relative}
+.algo-card h3{font-size:.95rem;font-family:var(--mono);margin-bottom:.6rem}
+.algo-card .tag{display:inline-block;font-size:.65rem;font-family:var(--mono);padding:2px 8px;border-radius:4px;margin-bottom:.6rem}
+.algo-card .sym .tag{background:rgba(0,229,160,.15);color:var(--accent)}
+.algo-card .asym .tag{background:rgba(0,201,255,.15);color:var(--accent2)}
+.algo-card p{font-size:.82rem;color:var(--text2);margin-bottom:.4rem}
+.algo-card code{font-size:.72rem}
+.algo-card ul{list-style:none;padding:0;margin-top:.6rem}
+.algo-card ul li{font-size:.78rem;color:var(--text2);padding:.2rem 0;padding-left:1rem;position:relative}
+.algo-card ul li::before{content:'→';position:absolute;left:0;color:var(--accent)}
+
+/* Interactive encoder */
+.encoder-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.encoder-box h3{font-size:.95rem;font-family:var(--mono);color:var(--accent);margin-bottom:1rem}
+.encoder-row{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap}
+.encoder-row label{font-size:.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-family:var(--mono);display:block;margin-bottom:4px}
+.encoder-row textarea,.encoder-row input[type=text]{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:.78rem;padding:.6rem;width:100%;resize:vertical;min-height:60px}
+.encoder-row .col{flex:1;min-width:200px}
+.encoder-row .arrow{color:var(--accent);font-size:1.4rem;padding-top:1.8rem;flex-shrink:0}
+.btn{background:var(--accent);color:var(--bg);border:none;padding:.5rem 1.2rem;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:.78rem;font-weight:600;transition:background .2s}
+.btn:hover{background:var(--accent2)}
+.btn-outline{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:var(--accent);color:var(--bg)}
+.output-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.8rem;font-family:var(--mono);font-size:.78rem;color:var(--yellow);word-break:break-all;min-height:40px;margin-top:.5rem}
+
+/* Quick quiz */
+.quiz-inline{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin:1.5rem 0}
+.quiz-inline h3{font-size:.9rem;font-family:var(--mono);color:var(--yellow);margin-bottom:.8rem}
+.quiz-inline p{font-size:.85rem;color:var(--text2);margin-bottom:.8rem}
+.quiz-options{display:flex;flex-direction:column;gap:.5rem}
+.quiz-opt{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem 1rem;cursor:pointer;font-size:.82rem;transition:all .2s;font-family:var(--mono)}
+.quiz-opt:hover{border-color:var(--accent);background:var(--bg2)}
+.quiz-opt.correct{border-color:var(--accent);background:rgba(0,229,160,.1);color:var(--accent)}
+.quiz-opt.wrong{border-color:var(--red);background:rgba(255,77,106,.1);color:var(--red)}
+.quiz-feedback{margin-top:.8rem;font-size:.82rem;padding:.8rem;border-radius:8px;display:none}
+.quiz-feedback.show{display:block}
+.quiz-feedback.correct-fb{background:rgba(0,229,160,.08);color:var(--accent);border:1px solid rgba(0,229,160,.3)}
+.quiz-feedback.wrong-fb{background:rgba(255,77,106,.08);color:var(--red);border:1px solid rgba(255,77,106,.3)}
+
+.info-callout{background:var(--bg3);border-left:3px solid var(--accent2);border-radius:0 8px 8px 0;padding:1rem 1.2rem;margin:1.2rem 0;font-size:.85rem;color:var(--text2)}
+.info-callout strong{color:var(--accent2)}
+
+.nav-bottom{display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.nav-bottom a{color:var(--accent);text-decoration:none;font-family:var(--mono);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="progress-wrap"><div class="progress-bar"></div></div>
+<nav class="topnav">
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <a href="index.html">&larr; Prev</a>
+  <span class="page-ind">2 / 8</span>
+  <a href="page3.html">Next &rarr;</a>
+</nav>
+<aside class="sidebar">
+  <a href="index.html">1. Welcome &amp; Big Picture</a>
+  <a href="page2.html" class="active">2. Core Concepts A</a>
+  <a href="page3.html">3. Core Concepts B</a>
+  <a href="page4.html">4. Request/Response Lab</a>
+  <a href="page5.html">5. Advanced Edge Cases</a>
+  <a href="page6.html">6. CVE Deep-Dives</a>
+  <a href="page7.html">7. Mastery MCQ Challenge</a>
+  <a href="page8.html">8. Summary &amp; Cert</a>
+</aside>
+
+<main class="main">
+  <h1 class="page-header">Core Concepts — Part A</h1>
+  <p class="page-sub">Token anatomy, encoding vs encryption, and the algorithm foundation that everything else builds on.</p>
+
+  <h2 class="section-title">JWT Anatomy: Interactive Dissector</h2>
+  <p style="color:var(--text2);font-size:.85rem;margin-bottom:.8rem">Hover over each colored section to highlight the decoded panel below.</p>
+
+  <div class="token-dissector">
+    <div class="token-raw" id="tokenRaw">
+      <span class="t-header" onmouseenter="highlightPanel('header')" onmouseleave="clearPanel()">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImtleS0xIn0</span><span class="t-dot">.</span><span class="t-payload" onmouseenter="highlightPanel('payload')" onmouseleave="clearPanel()">eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwicm9sZSI6InVzZXIiLCJpYXQiOjE1MTYyMzkwMjIsImV4cCI6MTUxNjI0MjYyMn0</span><span class="t-dot">.</span><span class="t-sig" onmouseenter="highlightPanel('sig')" onmouseleave="clearPanel()">SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</span>
+    </div>
+    <div class="decoded-panels">
+      <div class="decoded-panel" id="panelHeader">
+        <h4 style="color:var(--red)">Header</h4>
+        <pre>{
+  <span class="key">"alg"</span>: <span class="str">"HS256"</span>,    <span style="color:var(--text3)">// Algorithm</span>
+  <span class="key">"typ"</span>: <span class="str">"JWT"</span>,      <span style="color:var(--text3)">// Token type</span>
+  <span class="key">"kid"</span>: <span class="str">"key-1"</span>     <span style="color:var(--text3)">// Key ID ⚠️</span>
+}</pre>
+      </div>
+      <div class="decoded-panel" id="panelPayload">
+        <h4 style="color:var(--accent)">Payload</h4>
+        <pre>{
+  <span class="key">"sub"</span>: <span class="str">"1234567890"</span>,
+  <span class="key">"name"</span>: <span class="str">"John Doe"</span>,
+  <span class="key">"role"</span>: <span class="str">"user"</span>,       <span style="color:var(--text3)">// ⚠️ Editable?</span>
+  <span class="key">"iat"</span>: <span class="num">1516239022</span>,
+  <span class="key">"exp"</span>: <span class="num">1516242622</span>
+}</pre>
+      </div>
+      <div class="decoded-panel" id="panelSig">
+        <h4 style="color:var(--purple)">Signature</h4>
+        <pre>HMAC-SHA256(
+  base64Url(header) +
+  "." +
+  base64Url(payload),
+  <span class="str">secret_key</span>
+)
+
+<span style="color:var(--text3)">Integrity check only.
+NOT encryption.</span></pre>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="section-title">The #1 Misconception</h2>
+
+  <div class="misconception">
+    <h3>&#x26A0; "JWT tokens are encrypted — the data is safe"</h3>
+    <p class="wrong">&#x2717; WRONG: Base64URL encoding is NOT encryption. It's trivially reversible.</p>
+    <p class="right">&#x2713; REALITY: Anyone who intercepts a JWT can decode and READ the payload.</p>
+    <p class="explain">The signature provides <strong>integrity</strong> (tamper detection), not <strong>confidentiality</strong> (hiding data). If you need encrypted tokens, use JWE (JSON Web Encryption), which is a completely different spec. Pentesters: always decode tokens first — developers often put sensitive data like API keys, internal paths, and database IDs in the payload.</p>
+  </div>
+
+  <h2 class="section-title">Try It: Live Base64 Encoder/Decoder</h2>
+
+  <div class="encoder-box">
+    <h3>Base64URL ↔ Text</h3>
+    <div class="encoder-row">
+      <div class="col">
+        <label>Plain Text / JSON</label>
+        <textarea id="plainInput" placeholder='{"sub":"user123","role":"admin"}'></textarea>
+      </div>
+      <div class="arrow">⇌</div>
+      <div class="col">
+        <label>Base64URL Encoded</label>
+        <textarea id="b64Input" placeholder="eyJzdWIiOiJ1c2VyMTIzIiwicm9sZSI6ImFkbWluIn0"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn" onclick="encodeB64()">Encode →</button>
+      <button class="btn btn-outline" onclick="decodeB64()">← Decode</button>
+    </div>
+    <div class="output-box" id="encoderOutput" style="margin-top:1rem;display:none"></div>
+  </div>
+
+  <div class="info-callout">
+    <strong>Pentester Insight:</strong> Always decode every JWT you encounter. Real findings include: internal usernames/emails, role and permission data, internal system paths, database IDs, and yes — actual API keys embedded in the payload.
+  </div>
+
+  <h2 class="section-title">Algorithms: The Security Foundation</h2>
+
+  <div class="algo-compare">
+    <div class="algo-card">
+      <div class="sym">
+        <span class="tag">SYMMETRIC</span>
+      </div>
+      <h3>HS256 / HS384 / HS512</h3>
+      <p><strong>Same key</strong> signs AND verifies.</p>
+      <ul>
+        <li>Uses HMAC-SHA family</li>
+        <li>Faster than asymmetric</li>
+        <li>Key must be kept secret on ALL services</li>
+        <li>If key leaks → attacker forges any token</li>
+        <li>Common in microservices (internal)</li>
+      </ul>
+      <p style="margin-top:.8rem;color:var(--orange);font-size:.78rem">Min secret: 256 bits (32 bytes) for HS256</p>
+    </div>
+    <div class="algo-card">
+      <div class="asym">
+        <span class="tag">ASYMMETRIC</span>
+      </div>
+      <h3>RS256 / ES256 / PS256</h3>
+      <p><strong>Private key</strong> signs, <strong>public key</strong> verifies.</p>
+      <ul>
+        <li>Uses RSA-SHA or ECDSA</li>
+        <li>Public key can be safely distributed</li>
+        <li>Private key compromise = game over</li>
+        <li>Slower but more flexible</li>
+        <li>Common in OAuth2 / OpenID Connect</li>
+      </ul>
+      <p style="margin-top:.8rem;color:var(--accent2);font-size:.78rem">Public keys at: /.well-known/jwks.json</p>
+    </div>
+  </div>
+
+  <div class="info-callout">
+    <strong>Why this matters for attacks:</strong> In symmetric (HS256), if you know the secret, you can forge tokens. In asymmetric (RS256), the public key is PUBLIC — so if you can trick the server into treating the public key as an HMAC secret (algorithm confusion), you can sign tokens with publicly available information.
+  </div>
+
+  <h2 class="section-title">Architecture Patterns &amp; Attack Implications</h2>
+
+  <div class="algo-compare">
+    <div class="algo-card">
+      <h3 style="color:var(--orange)">Shared Secret (Microservices)</h3>
+      <p>All services share the same HMAC secret.</p>
+      <ul>
+        <li>API Gateway verifies JWT</li>
+        <li>Services A, B, C all know the secret</li>
+        <li><strong style="color:var(--red)">Risk:</strong> Compromise ANY service → forge tokens for ALL</li>
+        <li>Lateral movement is trivial</li>
+      </ul>
+    </div>
+    <div class="algo-card">
+      <h3 style="color:var(--accent2)">Centralized Auth (Public Key)</h3>
+      <p>Auth server signs, resource servers verify with public key.</p>
+      <ul>
+        <li>Only auth server has private key</li>
+        <li>Resource servers get public key via JWKS</li>
+        <li><strong style="color:var(--red)">Risk:</strong> Algorithm confusion if HS256 accepted</li>
+        <li>Look for /.well-known/jwks.json endpoints</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="section-title">Concept Check</h2>
+
+  <div class="quiz-inline" id="quiz1">
+    <h3>&#x1F9E0; Quick Check #1</h3>
+    <p>A server uses RS256. You find the public key at <code>/.well-known/jwks.json</code>. Why is this NOT a security vulnerability by itself?</p>
+    <div class="quiz-options">
+      <div class="quiz-opt" onclick="checkQuiz('quiz1',this,false)">A) The public key is encrypted and can't be used</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz1',this,true)">B) The public key can only verify — you need the private key to sign</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz1',this,false)">C) Public keys rotate every 24 hours so they're useless</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz1',this,false)">D) The server blocks requests from non-whitelisted IPs</div>
+    </div>
+    <div class="quiz-feedback" id="quiz1-fb"></div>
+  </div>
+
+  <div class="quiz-inline" id="quiz2">
+    <h3>&#x1F9E0; Quick Check #2</h3>
+    <p>You decode a JWT and find <code>"api_key": "sk-live-abc123..."</code> in the payload. What does this tell you?</p>
+    <div class="quiz-options">
+      <div class="quiz-opt" onclick="checkQuiz('quiz2',this,false)">A) The token is encrypted so the API key is safe</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz2',this,false)">B) This is normal — JWTs are designed to carry secrets</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz2',this,true)">C) The developer made a critical mistake — JWT payloads are only encoded, not encrypted</div>
+      <div class="quiz-opt" onclick="checkQuiz('quiz2',this,false)">D) The API key is a dummy value for testing</div>
+    </div>
+    <div class="quiz-feedback" id="quiz2-fb"></div>
+  </div>
+
+  <div class="nav-bottom">
+    <a href="index.html">&larr; Welcome</a>
+    <a href="page3.html">Core Concepts B &rarr;</a>
+  </div>
+</main>
+
+<script>
+function highlightPanel(which){
+  document.querySelectorAll('.decoded-panel').forEach(p=>{p.classList.remove('active','header-active','payload-active','sig-active')});
+  if(which==='header'){document.getElementById('panelHeader').classList.add('active','header-active')}
+  if(which==='payload'){document.getElementById('panelPayload').classList.add('active','payload-active')}
+  if(which==='sig'){document.getElementById('panelSig').classList.add('active','sig-active')}
+}
+function clearPanel(){document.querySelectorAll('.decoded-panel').forEach(p=>{p.classList.remove('active','header-active','payload-active','sig-active')})}
+
+function encodeB64(){
+  const plain=document.getElementById('plainInput').value;
+  if(!plain)return;
+  try{
+    const encoded=btoa(plain).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    document.getElementById('b64Input').value=encoded;
+    showOutput('Encoded: '+encoded,'var(--accent)');
+  }catch(e){showOutput('Error: '+e.message,'var(--red)')}
+}
+function decodeB64(){
+  let b64=document.getElementById('b64Input').value;
+  if(!b64)return;
+  try{
+    b64=b64.replace(/-/g,'+').replace(/_/g,'/');
+    while(b64.length%4)b64+='=';
+    const decoded=atob(b64);
+    document.getElementById('plainInput').value=decoded;
+    try{const obj=JSON.parse(decoded);showOutput('Decoded JSON:\n'+JSON.stringify(obj,null,2),'var(--accent)')}
+    catch(e2){showOutput('Decoded: '+decoded,'var(--accent)')}
+  }catch(e){showOutput('Error: Invalid Base64 — '+e.message,'var(--red)')}
+}
+function showOutput(msg,color){
+  const el=document.getElementById('encoderOutput');
+  el.style.display='block';el.style.color=color;el.textContent=msg;
+}
+
+function checkQuiz(id,el,correct){
+  const container=document.getElementById(id);
+  if(container.dataset.answered)return;
+  container.dataset.answered='1';
+  const opts=container.querySelectorAll('.quiz-opt');
+  opts.forEach(o=>{o.style.pointerEvents='none';if(o!==el)o.style.opacity='.5'});
+  const fb=document.getElementById(id+'-fb');
+  if(correct){
+    el.classList.add('correct');
+    fb.className='quiz-feedback show correct-fb';
+    if(id==='quiz1')fb.textContent='✓ Correct! In asymmetric crypto, the public key can only VERIFY signatures, not CREATE them. The private key is needed to sign. However, this public key becomes dangerous in algorithm confusion attacks (RS256→HS256), which we cover in the next module.';
+    if(id==='quiz2')fb.textContent='✓ Correct! This is a critical finding. JWT payloads are Base64URL-encoded (not encrypted), so anyone who intercepts the token can decode and read the API key. This is a real-world finding that pentesters regularly discover.';
+  }else{
+    el.classList.add('wrong');
+    fb.className='quiz-feedback show wrong-fb';
+    if(id==='quiz1')fb.textContent='✗ Not quite. The correct answer is B. Public keys are meant to be public — that\'s the whole design. They can ONLY verify signatures. You need the corresponding private key to SIGN tokens. But watch out: in algorithm confusion attacks, this public key becomes a weapon.';
+    if(id==='quiz2')fb.textContent='✗ The correct answer is C. JWT payloads are NOT encrypted — they\'re Base64URL encoded, which anyone can decode. Putting sensitive data like API keys in a JWT payload means anyone who intercepts the token gets the key.';
+  }
+}
+</script>
+</body>
+</html>

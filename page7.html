@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWT Security Mastery — MCQ Challenge</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0e17;--bg2:#111827;--bg3:#1a2236;--surface:#1e293b;--border:#2d3a52;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--accent:#00e5a0;--accent2:#00c9ff;--red:#ff4d6a;--orange:#ff9f43;--yellow:#ffd93d;--purple:#a78bfa;--mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;min-height:100vh;overflow-x:hidden}
+.progress-wrap{position:fixed;top:0;left:0;width:100%;height:3px;background:var(--bg2);z-index:1000}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:87.5%}
+.topnav{position:fixed;top:3px;left:0;width:100%;background:rgba(10,14,23,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);z-index:999;display:flex;align-items:center;justify-content:space-between;padding:.6rem 1.5rem;font-family:var(--mono);font-size:.82rem}
+.topnav a{color:var(--accent);text-decoration:none}.topnav a:hover{color:var(--accent2)}
+.topnav .page-ind{color:var(--text2)}
+.hamburger{background:none;border:none;color:var(--text);font-size:1.2rem;cursor:pointer;padding:4px 8px}
+.sidebar{position:fixed;top:52px;left:0;width:230px;height:calc(100vh - 52px);background:var(--bg2);border-right:1px solid var(--border);padding:1.2rem .8rem;overflow-y:auto;z-index:998;transform:translateX(-100%);transition:transform .3s}
+.sidebar.open{transform:translateX(0)}
+.sidebar a{display:block;color:var(--text2);text-decoration:none;font-size:.78rem;padding:.45rem .6rem;border-radius:6px;margin-bottom:2px;transition:all .2s;font-family:var(--mono)}
+.sidebar a:hover,.sidebar a.active{background:var(--bg3);color:var(--accent)}
+.sidebar a.active{border-left:2px solid var(--accent)}
+.main{margin-top:52px;padding:2.5rem 2rem;max-width:960px;margin-left:auto;margin-right:auto}
+@media(min-width:1100px){.sidebar{transform:translateX(0)}.main{margin-left:230px;max-width:820px}}
+.page-header{font-size:1.8rem;font-weight:700;margin-bottom:.4rem}
+.page-sub{color:var(--text2);font-size:.92rem;margin-bottom:2rem}
+
+/* Score board */
+.scoreboard{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.2rem;margin-bottom:2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;position:sticky;top:55px;z-index:100}
+.score-display{font-family:var(--mono);font-size:1.1rem}
+.score-num{color:var(--accent);font-weight:700;font-size:1.4rem}
+.score-bar{flex:1;min-width:200px;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.score-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .4s;width:0}
+.btn{padding:.5rem 1.2rem;border-radius:6px;border:none;cursor:pointer;font-family:var(--mono);font-size:.78rem;font-weight:600;transition:all .2s}
+.btn-retry{background:var(--orange);color:var(--bg)}.btn-retry:hover{background:var(--yellow)}
+.btn-primary{background:var(--accent);color:var(--bg)}.btn-primary:hover{background:var(--accent2)}
+
+/* Question card */
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.2rem;transition:border-color .3s}
+.q-card.answered-correct{border-color:var(--accent)}
+.q-card.answered-wrong{border-color:var(--red)}
+.q-num{font-family:var(--mono);font-size:.72rem;color:var(--accent2);text-transform:uppercase;letter-spacing:1px;margin-bottom:.4rem}
+.q-text{font-size:.92rem;margin-bottom:1rem;line-height:1.6}
+.q-text code{font-family:var(--mono);background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:.8rem;color:var(--accent)}
+.q-options{display:flex;flex-direction:column;gap:.5rem}
+.q-opt{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.7rem 1rem;cursor:pointer;font-size:.82rem;transition:all .2s;font-family:var(--mono);line-height:1.5}
+.q-opt:hover{border-color:var(--accent);background:var(--bg2)}
+.q-opt.selected{border-color:var(--accent2);background:rgba(0,201,255,.05)}
+.q-opt.correct{border-color:var(--accent);background:rgba(0,229,160,.1);color:var(--accent)}
+.q-opt.wrong{border-color:var(--red);background:rgba(255,77,106,.1);color:var(--red)}
+.q-opt.disabled{pointer-events:none;opacity:.6}
+.q-feedback{margin-top:.8rem;font-size:.82rem;padding:.8rem;border-radius:8px;display:none;line-height:1.6}
+.q-feedback.show{display:block}
+.q-feedback.correct-fb{background:rgba(0,229,160,.08);color:var(--accent);border:1px solid rgba(0,229,160,.3)}
+.q-feedback.wrong-fb{background:rgba(255,77,106,.08);color:var(--text2);border:1px solid rgba(255,77,106,.3)}
+
+.nav-bottom{display:flex;justify-content:space-between;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border)}
+.nav-bottom a{color:var(--accent);text-decoration:none;font-family:var(--mono);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="progress-wrap"><div class="progress-bar"></div></div>
+<nav class="topnav">
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#9776;</button>
+  <a href="page6.html">&larr; Prev</a>
+  <span class="page-ind">7 / 8</span>
+  <a href="page8.html">Next &rarr;</a>
+</nav>
+<aside class="sidebar">
+  <a href="index.html">1. Welcome &amp; Big Picture</a>
+  <a href="page2.html">2. Core Concepts A</a>
+  <a href="page3.html">3. Core Concepts B</a>
+  <a href="page4.html">4. Request/Response Lab</a>
+  <a href="page5.html">5. Advanced Edge Cases</a>
+  <a href="page6.html">6. CVE Deep-Dives</a>
+  <a href="page7.html" class="active">7. Mastery MCQ Challenge</a>
+  <a href="page8.html">8. Summary &amp; Cert</a>
+</aside>
+<main class="main">
+  <h1 class="page-header">Mastery MCQ Challenge</h1>
+  <p class="page-sub">15 questions across concepts, pattern recognition, and CVE knowledge. Aim for 13+ to prove mastery.</p>
+
+  <div class="scoreboard" id="scoreboard">
+    <div class="score-display">Score: <span class="score-num" id="scoreVal">0</span> / <span id="totalQ">15</span></div>
+    <div class="score-bar"><div class="score-fill" id="scoreFill"></div></div>
+    <button class="btn btn-retry" onclick="retryWrong()" id="retryBtn" style="display:none">Retry Wrong Answers</button>
+  </div>
+
+  <div id="questionsContainer"></div>
+
+  <div class="nav-bottom">
+    <a href="page6.html">&larr; CVE Deep-Dives</a>
+    <a href="page8.html">Summary &amp; Certificate &rarr;</a>
+  </div>
+</main>
+
+<script>
+const questions=[
+  {q:'What is the fundamental difference between JWT encoding and encryption?',
+   opts:['Encoding uses a stronger algorithm than encryption','Encoding is reversible by anyone; encryption requires a key to reverse','They are the same thing — JWT uses AES-256 encryption','Encoding hides the data from network sniffers'],
+   correct:1,explain:'Base64URL encoding is trivially reversible — anyone can decode a JWT payload. The signature provides integrity (tamper detection), NOT confidentiality. Only JWE (JSON Web Encryption) actually encrypts the payload.',link:'Module 2'},
+
+  {q:'In an algorithm confusion attack, the attacker changes RS256 to HS256. What key does the attacker use to sign the forged token?',
+   opts:['The server\'s private key','A randomly generated HMAC secret','The server\'s public key (used as HMAC secret)','No key — the signature is empty'],
+   correct:2,explain:'The attacker signs with the server\'s PUBLIC key as the HMAC secret. The vulnerable server then verifies with the same public key (since for HS256, the same key signs and verifies). Since the public key is publicly available, the attacker can forge any token.',link:'Module 3'},
+
+  {q:'What makes <code>{"kid": "../../../../dev/null"}</code> dangerous in a JWT header?',
+   opts:['It causes a buffer overflow in the JSON parser','It reads /dev/null (empty), giving an empty HMAC secret — attacker signs with ""','It crashes the server by accessing a null device','It bypasses the operating system firewall'],
+   correct:1,explain:'Path traversal via kid makes the server read /dev/null, which returns an empty string. The server then uses "" as the HMAC secret. The attacker signs their forged token with an empty string, and the signatures match. This was a $15,000 bug bounty finding.',link:'Module 5'},
+
+  {q:'CVE-2025-30144 exploits the issuer (iss) claim. What\'s the core vulnerability?',
+   opts:['The issuer URL has an expired SSL certificate','The iss field is accepted as an array, letting attacker include both legitimate and malicious issuers','The issuer domain is checked with DNS which can be spoofed','The iss claim is longer than the maximum allowed length'],
+   correct:1,explain:'The fast-jwt library accepted arrays for the iss claim. Validation checked if the array CONTAINED a trusted issuer (passing), but downstream code used the FIRST element (attacker-controlled). RFC 7519 specifies iss as a single string, not an array.',link:'Module 6 — CVE-2025-30144'},
+
+  {q:'A token with <code>{"alg":"none"}</code> and no signature is accepted by the server. What does this confirm?',
+   opts:['The server uses a weak HMAC secret','The server\'s SSL certificate is misconfigured','The server accepts unsigned tokens (no signature verification for alg:none)','The server is running in debug mode only'],
+   correct:2,explain:'Accepting alg:none means the server treats "no algorithm" as valid and skips signature verification entirely. This was originally intended for debugging but is a critical vulnerability in production. Always whitelist allowed algorithms.',link:'Module 3'},
+
+  {q:'You modify a JWT payload but keep the original signature unchanged. The server accepts it. What vulnerability does this prove?',
+   opts:['The HMAC secret is weak and guessable','The server never validates the JWT signature','The algorithm confusion attack worked','The token hasn\'t expired yet so modifications are allowed'],
+   correct:1,explain:'If modifying the payload without recalculating the signature still results in acceptance, the server is NOT verifying the signature at all. It\'s just Base64-decoding the payload and trusting it. This is shockingly common — found in healthcare apps giving access to 10,000+ patient records.',link:'Module 3'},
+
+  {q:'What is the minimum recommended entropy for an HS256 HMAC secret?',
+   opts:['64 bits (8 bytes)','128 bits (16 bytes)','256 bits (32 bytes)','512 bits (64 bytes)'],
+   correct:2,explain:'HS256 requires at least 256 bits (32 bytes) of cryptographically random data. Secrets like "secret" (~27 bits entropy) can be cracked by Hashcat mode 16500 in seconds. Use crypto.randomBytes(32) in Node.js.',link:'Module 3'},
+
+  {q:'CVE-2025-24976 in Docker Distribution Registry checks the kid against trusted keys but still allows forged tokens. Why?',
+   opts:['The trusted key list is empty by default','It checks the kid but uses key material from the token header (jwk), not from its own key store','The kid value is hashed before comparison','Docker doesn\'t support RS256 so falls back to none'],
+   correct:1,explain:'This is a TOCTOU (time-of-check/time-of-use) flaw. The registry verified that the kid existed in its trusted list, but then used the jwk from the token header for actual verification. The attacker embeds their own public key in the token while using a valid kid.',link:'Module 6 — CVE-2025-24976'},
+
+  {q:'What Hashcat mode number is used for cracking JWT HMAC secrets?',
+   opts:['5600','16500','22000','31337'],
+   correct:1,explain:'Hashcat mode 16500 is specifically for JWT (JSON Web Token) cracking. Combined with a GPU and a wordlist like rockyou.txt, weak secrets fall in seconds. Command: hashcat -a 0 -m 16500 token.txt wordlist.txt',link:'Module 3'},
+
+  {q:'A JWT contains <code>"jku": "https://attacker.com/jwks.json"</code>. If the server follows this URL, what happens?',
+   opts:['The server crashes due to a malformed URL','The server downloads the attacker\'s public keys and uses them to verify the token','The server sends its private key to the attacker','The jku field is ignored by all modern JWT libraries'],
+   correct:1,explain:'The jku (JWK Set URL) tells the server where to fetch public keys. If the server follows an attacker-controlled URL, it downloads the attacker\'s keys and uses them for verification. Since the attacker signed with their corresponding private key, the token validates.',link:'Module 5'},
+
+  {q:'CVE-2025-27144 in go-jose is a DoS attack. What malformed input triggers it?',
+   opts:['A token with a 10MB payload','A token with thousands of periods (dots) causing memory exhaustion','A token with recursive JSON in the header','A token with unicode characters in the signature'],
+   correct:1,explain:'A JWT with thousands of periods (e.g., header.payload + 10,000 dots) caused strings.Split() in Go to allocate memory for each segment exponentially. Fix: validate that the token has exactly 2 dots before parsing.',link:'Module 6 — CVE-2025-27144'},
+
+  {q:'You find <code>JWT_SECRET = "bluebell-plus"</code> in an open-source Go application. What CVE does this match?',
+   opts:['CVE-2025-30144','CVE-2025-7079','CVE-2025-24976','CVE-2023-35348'],
+   correct:1,explain:'CVE-2025-7079 — the bluebell-plus Go forum application hard-coded its JWT signing key as the literal string "bluebell-plus" in jwt.go. Anyone with source code access can forge tokens for any user. This is why secrets should come from environment variables or secret managers, never from source code.',link:'Module 6 — CVE-2025-7079'},
+
+  {q:'After a user logs out, their JWT is still accepted for 14 minutes. What\'s the most likely root cause?',
+   opts:['The JWT secret was rotated during logout','The token has no jti claim and the server has no revocation mechanism','The user\'s browser cache is serving stale responses','The server clock is 14 minutes ahead'],
+   correct:1,explain:'Without a jti (JWT ID), the server can\'t add the token to a revocation list. Without a revocation mechanism, the stateless JWT remains valid until its exp (expiration) claim is reached. This is a fundamental limitation of pure JWT auth without revocation infrastructure.',link:'Module 5'},
+
+  {q:'Which client-side storage method is MOST secure for JWTs in web applications (2025 standard)?',
+   opts:['localStorage','sessionStorage','httpOnly + Secure + SameSite=Strict cookie','JavaScript variable in global scope'],
+   correct:2,explain:'httpOnly cookies can\'t be accessed by JavaScript (XSS-resistant), Secure ensures HTTPS-only transmission, and SameSite=Strict prevents CSRF. localStorage and sessionStorage are vulnerable to XSS. In-memory variables are lost on page refresh.',link:'Module 5'},
+
+  {q:'In CVE-2023-35348 (Microsoft AD FS), what specific missing security control enabled the attack?',
+   opts:['Missing algorithm whitelist','Missing nonce validation enabling token replay','Missing key rotation','Missing HTTPS enforcement'],
+   correct:1,explain:'AD FS didn\'t require or validate a nonce (number-used-once) in JWT assertions. Without nonces, any intercepted token could be replayed unlimited times within its validity window. Microsoft fixed this by introducing the EnforceNonceInJWT setting.',link:'Module 6 — CVE-2023-35348'}
+];
+
+let score=0,answered=0,wrongIndices=[];
+
+function renderQuestions(indices){
+  const container=document.getElementById('questionsContainer');
+  container.innerHTML='';
+  indices.forEach((qIdx,displayIdx)=>{
+    const q=questions[qIdx];
+    const card=document.createElement('div');
+    card.className='q-card';
+    card.id='q-'+qIdx;
+    card.innerHTML=`
+      <div class="q-num">Question ${displayIdx+1}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-options">${q.opts.map((o,i)=>`<div class="q-opt" data-qi="${qIdx}" data-oi="${i}" onclick="answer(${qIdx},${i},this)">${String.fromCharCode(65+i)}) ${o}</div>`).join('')}</div>
+      <div class="q-feedback" id="fb-${qIdx}"></div>
+    `;
+    container.appendChild(card);
+  });
+  document.getElementById('totalQ').textContent=indices.length;
+  updateScore();
+}
+
+function answer(qIdx,optIdx,el){
+  const card=document.getElementById('q-'+qIdx);
+  if(card.dataset.answered)return;
+  card.dataset.answered='1';
+  answered++;
+  const q=questions[qIdx];
+  const opts=card.querySelectorAll('.q-opt');
+  opts.forEach((o,i)=>{
+    o.classList.add('disabled');
+    if(i===q.correct)o.classList.add('correct');
+  });
+  const fb=document.getElementById('fb-'+qIdx);
+  if(optIdx===q.correct){
+    el.classList.add('correct');
+    card.classList.add('answered-correct');
+    score++;
+    fb.className='q-feedback show correct-fb';
+    fb.innerHTML=`✓ Correct! ${q.explain} <span style="color:var(--text3);font-size:.75rem">[${q.link}]</span>`;
+  }else{
+    el.classList.add('wrong');
+    card.classList.add('answered-wrong');
+    wrongIndices.push(qIdx);
+    fb.className='q-feedback show wrong-fb';
+    fb.innerHTML=`✗ The correct answer is ${String.fromCharCode(65+q.correct)}. ${q.explain} <span style="color:var(--text3);font-size:.75rem">[${q.link}]</span>`;
+  }
+  updateScore();
+  if(answered>=parseInt(document.getElementById('totalQ').textContent)){
+    if(wrongIndices.length>0)document.getElementById('retryBtn').style.display='inline-block';
+  }
+}
+
+function updateScore(){
+  document.getElementById('scoreVal').textContent=score;
+  const total=parseInt(document.getElementById('totalQ').textContent);
+  document.getElementById('scoreFill').style.width=(score/total*100)+'%';
+}
+
+function retryWrong(){
+  const retry=[...wrongIndices];
+  wrongIndices=[];
+  score=0;answered=0;
+  document.getElementById('retryBtn').style.display='none';
+  renderQuestions(retry);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Initial render
+renderQuestions(questions.map((_,i)=>i));
+</script>
+</body>
+</html>
